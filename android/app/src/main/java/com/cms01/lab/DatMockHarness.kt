@@ -24,7 +24,7 @@ class DatMockHarness(
             return false
         }
         if (glasses != null) return true
-        kit.enable()
+        kit.enable(com.meta.wearable.dat.mockdevice.api.MockDeviceKitConfig(initiallyRegistered = true, initialPermissionsGranted = true))
         var success = false
         kit.pairGlasses(GlassesModel.META_RAYBAN_DISPLAY).fold(
             onSuccess = { device ->
