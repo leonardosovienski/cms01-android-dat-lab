@@ -1,0 +1,74 @@
+name: CMS-01 | Importar codigo e testar APK
+on:
+  push:
+    branches: [main]
+    paths: ['cms01-source.zip']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  bootstrap-test-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extrair pacote verificado
+        run: |
+          unzip -q cms01-source.zip -d .cms01-import
+          cp -a .cms01-import/CMS01-GITHUB-READY-2026-12-16/. .
+          rm -rf .cms01-import
+          test -f android/app/build.gradle.kts
+          test -f backend/cms01/core.py
+      - name: Testar CMS-01 Core Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Executar testes locais
+        env:
+          PYTHONPATH: backend
+        run: python -m unittest discover -s backend/tests -v
+      - name: Preparar Java
+        if: success()
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Preparar Android SDK
+        if: success()
+        uses: android-actions/setup-android@v3
+      - name: Instalar Android API 36
+        if: success()
+        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - name: Preparar Gradle 8.14.1
+        if: success()
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.1'
+      - name: Compilar APK DAT
+        if: success()
+        working-directory: android
+        run: gradle --no-daemon --stacktrace assembleDebug
+      - name: Disponibilizar APK se compilado
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: CMS01-DAT-debug-APK
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+      - name: Publicar codigo-fonte extraido no repositorio
+        if: always()
+        shell: bash
+        run: |
+          if [ ! -f android/app/build.gradle.kts ]; then
+            echo "Pacote nao extraido: nao publicar."
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Sem alteracoes."
+          else
+            git commit -m "feat: publicacao completa do CMS-01 Android DAT"
+            git push origin HEAD:main
+          fi
