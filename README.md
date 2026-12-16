@@ -1,3 +1,17 @@
+# CMS-01 | LAB v0.3 | MockDeviceKit e Benchmark
+
+**Release de laboratorio em 16/12/2026:** o APK Android com MockDeviceKit foi **compilado com sucesso** no [GitHub Actions #49871638138](https://github.com/leonardosovienski/cms01-android-dat-lab/actions/runs/49871638138). A suíte Python do projeto passou no Actions. A nova versão do APK **ainda nao foi instalada ou executada no POCO F6**, e nenhuma funcionalidade do Meta Display físico foi validada.
+
+- [Manual do simulador e benchmark](docs/IMPLEMENTACAO_MOCK_BENCHMARK.md)
+- [Benchmark do Core (Python)](backend/cms01/benchmark.py)
+- [Testes de benchmark](backend/tests/test_benchmark.py)
+- [Integração MockDeviceKit (Kotlin)](android/app/src/main/java/com/cms01/lab/DatMockHarness.kt)
+- [Artifacts do build Android](https://github.com/leonardosovienski/cms01-android-dat-lab/actions/runs/49871638138)
+
+**Limites:** a simulação e o backend não são um método de auxílio a provas reais. As permissões, indicadores de câmera e regras de exames oficiais permanecem obrigatórios. O servidor multimodal real e o benchmark de ENEM com imagens ainda exigem configuração, dados permitidos e validação.
+
+---
+
 # CMS-01 | Android DAT + Core | Estado em 16/12/2026
 
 > **Atualizacao de evidencia:** APK Android compilado com sucesso no GitHub Actions e instalado no POCO F6; DAT inicializado no telefone e solicitação de registro enviada ao Meta AI. **Registro confirmado, camera dos oculos, visor e Neural Band reais ainda nao validados.** Codigo e testes de bancada nao comprovam integracao fisica.
