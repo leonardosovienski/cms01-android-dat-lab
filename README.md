@@ -1,6 +1,16 @@
-# CMS-01 | Aplicativo Android DAT | Entrega 16/12/2026
+# CMS-01 | Android DAT + Core | Estado em 16/12/2026
 
-**Estado honesto:** código-fonte DAT 1.1.1 preparado, testes do coordenador Kotlin/JVM e
+> **Atualizacao de evidencia:** APK Android compilado com sucesso no GitHub Actions e instalado no POCO F6; DAT inicializado no telefone e solicitação de registro enviada ao Meta AI. **Registro confirmado, camera dos oculos, visor e Neural Band reais ainda nao validados.** Codigo e testes de bancada nao comprovam integracao fisica.
+>
+> **Acervo de referencias:** [Compilado multiplataforma de hardware, SDKs, Hugging Face, ModelScope, GitLab e benchmarks](docs/COMPILADO_ECOSSISTEMA_CMS01_2026-12-16.md) · [Catalogo CSV de 30 fontes](docs/CATALOGO_ECOSSISTEMA_CMS01_2026-12-16.csv) · [Pesquisa GitHub](docs/REFERENCIAS_GITHUB_2026-12-16.md).
+>
+> **Build Android verificado:** [GitHub Actions #49853844365](https://github.com/leonardosovienski/cms01-android-dat-lab/actions/runs/49853844365). **Build com observabilidade de registro:** [#49859367647](https://github.com/leonardosovienski/cms01-android-dat-lab/actions/runs/49859367647).
+>
+> **Uso:** pesquisa, acessibilidade e simulados autorizados. Nenhum recurso para burlar fiscalização ou permissões.
+
+## Historico da entrega de codigo-fonte inicial (antes do primeiro APK)
+
+**Estado historico anterior a compilacao:** código-fonte DAT 1.1.1 preparado, testes do coordenador Kotlin/JVM e
 servidor Python executados. **Não foi compilado APK Android**, pois este ambiente não dispõe
 do Android SDK, Gradle ou acesso aos repositórios de dependências. **Não há testes físicos** nem
 registro/ativação confirmados no Brasil. Não é uma versão de produção.
