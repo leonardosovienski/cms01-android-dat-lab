@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "authorized_lab": false,
+  "cases": [{
+    "case_id": "example_001",
+    "area": "matematica",
+    "modality": "phone_photo",
+    "source": "phone",
+    "image": "replace_with_authorized_photo.jpg",
+    "expected_answer": null
+  }]
+}
