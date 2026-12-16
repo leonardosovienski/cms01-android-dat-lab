@@ -10,8 +10,8 @@ class BenchmarkTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
-        (self.root / 'a.jpg').write_bytes(b'\\xff\\xd8' + b'ABCDE' * 12)
-        (self.root / 'b.jpg').write_bytes(b'\\xff\\xd8' + b'ZYXWV' * 12)
+        (self.root / 'a.jpg').write_bytes(b'\xff\xd8' + b'ABCDE' * 12)
+        (self.root / 'b.jpg').write_bytes(b'\xff\xd8' + b'ZYXWV' * 12)
         self.manifest = self.root / 'manifest.json'
 
     def make_doc(self, cases=None, authorized=True):
