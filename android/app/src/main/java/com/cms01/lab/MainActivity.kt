@@ -11,6 +11,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -30,6 +31,8 @@ import java.io.ByteArrayOutputStream
 class MainActivity : ComponentActivity() {
     private var labAuthorized by mutableStateOf(false)
     private var datInitialized by mutableStateOf(false)
+    private var mockMode by mutableStateOf(false)
+    private var mockPreviewVersion by mutableIntStateOf(0)
     private var registrationStatus by mutableStateOf("Ainda nao consultado")
     private var status by mutableStateOf("Inicie o laboratório e confira os requisitos.")
     private var eventLog by mutableStateOf("")
@@ -41,6 +44,7 @@ class MainActivity : ComponentActivity() {
     private val sessionId = newSessionId()
 
     private lateinit var wearable: DatWearablePort
+    private lateinit var mockHarness: DatMockHarness
     private lateinit var wearableEngine: ControlledEngine
     private lateinit var phoneEngine: ControlledEngine
 
@@ -58,6 +62,26 @@ class MainActivity : ComponentActivity() {
             }.onFailure { error, _ -> record("Meta AI: ${error.description}") }
         }
 
+    private val mockPhotoPicker =
+        registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+            if (uri != null && mockMode) runCatching { mockHarness.setCapturedImage(uri) }
+                .onFailure { record("MOCK foto: " + it.javaClass.simpleName) }
+        }
+
+    private val mockVideoPicker =
+        registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+            if (uri != null && mockMode) runCatching {
+                mockHarness.setCameraVideo(uri)
+            }.onFailure { record("MOCK video: " + it.javaClass.simpleName) }
+        }
+
+    private val phoneCameraPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted && mockMode) runCatching { mockHarness.enablePhoneCameraFeed() }
+                .onFailure { record("MOCK camera: " + it.javaClass.simpleName) }
+            else record("MOCK: camera do telefone nao autorizada")
+        }
+
     private val imagePicker =
         registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
             currentPhotoUri = uri
@@ -67,6 +91,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val analyzer = LabBackendClient { BackendConfig(backendUrl.trim(), backendToken.trim()) }
+        mockHarness = DatMockHarness(this) { record(it) }
         wearable = DatWearablePort(
             activity = this,
             authorized = { labAuthorized },
@@ -137,12 +162,49 @@ class MainActivity : ComponentActivity() {
             .onFailure { error, _ -> record("Erro DAT initialize: ${error.description}") }
     }
 
+    private fun enableMock() {
+        if (!datInitialized) {
+            record("MOCK: inicialize o DAT primeiro")
+            return
+        }
+        if (!labAuthorized) {
+            record("MOCK: consentimento obrigatorio")
+            return
+        }
+        if (mockMode) return
+        wearable.stop()
+        runCatching {
+            if (mockHarness.enable()) {
+                mockMode = true
+                mockPreviewVersion++
+                record("MODO SIMULADO: dispositivo ficticio; nenhum hardware pareado")
+            }
+        }.onFailure { record("MOCK: erro: " + it.javaClass.simpleName + ": " + it.message.orEmpty().take(110)) }
+    }
+
+    private fun disableMock() {
+        if (!mockMode) return
+        wearable.stop()
+        runCatching { mockHarness.disable() }
+            .onFailure { record("MOCK desligar: " + it.javaClass.simpleName) }
+        mockMode = false
+        mockPreviewVersion++
+    }
+
     private fun startRegistration() {
+        if (mockMode) {
+            record("MOCK: registro simulado; nao enviar ao Meta AI real")
+            return
+        }
         if (!datInitialized) { record("Inicialize DAT primeiro"); return }
         wearable.register()
     }
 
     private fun requestCameraPermission() {
+        if (mockMode) {
+            record("MOCK: permissao apenas simulada; nao equivale a autorizacao real")
+            return
+        }
         if (!datInitialized) { record("Inicialize DAT primeiro"); return }
         datCameraPermissionLauncher.launch(Permission.CAMERA)
     }
@@ -165,6 +227,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         wearable.stop()
+        if (mockMode) mockHarness.disable()
         super.onDestroy()
     }
 
@@ -216,14 +279,51 @@ class MainActivity : ComponentActivity() {
                 ) { Text("Analisar no CMS-01 Core") }
                 if (localResult.isNotBlank()) Text(localResult)
                 HorizontalDivider()
-                Text("3. Meta DAT (requer Meta AI e dispositivo)", style = MaterialTheme.typography.titleMedium)
+                Text("3. Meta DAT (simulacao ou Meta AI real)", style = MaterialTheme.typography.titleMedium)
                 Button(onClick = ::requestAndroidPermissions) { Text("Conceder Bluetooth / iniciar DAT") }
                 Text("DAT inicializado: ${if (datInitialized) "sim" else "não"}")
-                Text("Estado do registro Meta AI: $registrationStatus")
-                Button(onClick = ::startRegistration, enabled = datInitialized && labAuthorized && registrationStatus != RegistrationState.REGISTERED.toString()) {
+                Text("Registro SDK: $registrationStatus")
+                Text(if (mockMode) "SIMULADOR ATIVO: NAO SAO OCULOS REAIS" else "Modo real: aguarda registro/hardware")
+                HorizontalDivider()
+                Text("3A. Simulador oficial MockDeviceKit", style = MaterialTheme.typography.titleMedium)
+                Text("Pareia Meta Ray-Ban Display ficticio. Use foto autorizada, video HEVC e visualizacao do HUD neste telefone.")
+                Button(onClick = ::enableMock, enabled = datInitialized && labAuthorized && !mockMode) {
+                    Text("Ligar oculos simulados")
+                }
+                if (mockMode) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = { mockPhotoPicker.launch("image/*") }) { Text("Foto mock") }
+                        Button(onClick = { mockVideoPicker.launch("video/*") }) { Text("Video HEVC") }
+                    }
+                    Button(onClick = {
+                        phoneCameraPermission.launch(Manifest.permission.CAMERA)
+                    }) { Text("Camera do celular como feed") }
+                    Button(onClick = {
+                        wearable.stop()
+                        mockHarness.disconnect()
+                    }) { Text("Simular desconexao") }
+                    Button(onClick = {
+                        mockHarness.reconnect()
+                    }) { Text("Simular reconexao") }
+                    Text("Preview local: pressione Conectar visor e aguarde STARTED.")
+                    key(mockPreviewVersion) {
+                        AndroidView(
+                            factory = { context ->
+                                mockHarness.previewView(context)
+                                    ?: android.widget.TextView(context).apply {
+                                        text = "Preview ainda indisponivel. Conecte o visor simulado."
+                                    }
+                            },
+                            modifier = Modifier.fillMaxWidth().height(300.dp),
+                        )
+                    }
+                    OutlinedButton(onClick = ::disableMock) { Text("Encerrar simulador") }
+                }
+                HorizontalDivider()
+                Button(onClick = ::startRegistration, enabled = datInitialized && labAuthorized && !mockMode && registrationStatus != RegistrationState.REGISTERED.toString()) {
                     Text("Registrar app no Meta AI")
                 }
-                Button(onClick = ::requestCameraPermission, enabled = datInitialized && labAuthorized) {
+                Button(onClick = ::requestCameraPermission, enabled = datInitialized && labAuthorized && !mockMode) {
                     Text("Solicitar câmera no Meta AI")
                 }
                 Button(onClick = wearable::startSession, enabled = datInitialized && labAuthorized) {
