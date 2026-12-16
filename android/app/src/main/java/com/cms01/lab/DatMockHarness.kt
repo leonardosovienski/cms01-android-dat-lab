@@ -36,7 +36,7 @@ class DatMockHarness(
                 event("MOCK: Meta Display simulado pareado; NAO e hardware real")
             },
             onFailure = { error, _ ->
-                event("MOCK: pareamento falhou: " + error.description)
+                event("MOCK: pareamento falhou: " + error.toString())
                 kit.disable()
             },
         )
