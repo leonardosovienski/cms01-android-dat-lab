@@ -35,11 +35,13 @@ jobs:
       - name: Conferir Android SDK do runner
         run: |
           echo "ANDROID_HOME=${ANDROID_HOME:-missing}"
-          command -v sdkmanager
-          sdkmanager --version
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)"
+          test -n "$SDKMANAGER"
+          "$SDKMANAGER" --version
+          echo "SDKMANAGER_PATH=$SDKMANAGER" >> "$GITHUB_ENV"
       - name: Instalar Android API 36
         if: success()
-        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+        run: '"$SDKMANAGER_PATH" "platforms;android-36" "build-tools;36.0.0"'
       - name: Preparar Gradle 8.14.1
         if: success()
         uses: gradle/actions/setup-gradle@v4
