@@ -1,0 +1,5 @@
+# Copy to local.properties ONLY after installing the Android SDK locally.
+# sdk.dir=/path/to/Android/Sdk
+# DAT Developer Mode credentials (never put private API keys here):
+mwdat_application_id=0
+mwdat_client_token=0

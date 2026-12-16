@@ -1,7 +1,95 @@
-# CMS-01 Android DAT Lab
+# CMS-01 | Aplicativo Android DAT | Entrega 16/12/2026
 
-Laboratorio controlado de engenharia e auditoria defensiva dos Meta Ray-Ban Display e Neural Band, com testes em simulador e materiais educacionais autorizados.
+**Estado honesto:** código-fonte DAT 1.1.1 preparado, testes do coordenador Kotlin/JVM e
+servidor Python executados. **Não foi compilado APK Android**, pois este ambiente não dispõe
+do Android SDK, Gradle ou acesso aos repositórios de dependências. **Não há testes físicos** nem
+registro/ativação confirmados no Brasil. Não é uma versão de produção.
 
-**Status:** codigo-fonte em preparacao para build Android; sem validacao fisica. Nunca usar em provas oficiais sem autorizacao expressa.
+## O que já está dentro do pacote
 
-A fonte sera publicada neste repositorio e validada por GitHub Actions.
+- `android/`: projeto Gradle Kotlin/Jetpack Compose (SDK 36, DAT 1.1.1).
+- `DatWearablePort.kt`: inicialização, registro, sessão DAT, exigência de câmera, captura de foto,
+  operação sequencial câmera/display, cartão LAB no visor com botões e liberação das capacidades.
+- `MainActivity.kt`: interface de estudo com consentimento explícito, seleção de foto existente,
+  teste sem os óculos, configuração HTTPS do servidor e botões de teste físico.
+- `ControlledEngine.kt`: estado e contratos independentes do fabricante, compilados/testados na JVM.
+- `LabBackendClient.kt`: envia imagem pela rede TLS com token de laboratório, não inclui chaves OpenAI.
+- `backend/`: Core Python recuperado do projeto anterior e servidor com token, consentimento e
+  HTTPS obrigatório para exposição em rede.
+- `evidence/`: resultados dos testes realmente executados neste ambiente.
+- `docs/`: critérios E0–E5, plano de diagnóstico, contrato de rede e próxima execução.
+
+## Construir o APK no Windows ou Linux com Android Studio
+
+1. Instalar Android Studio Narwhal 2025.1.1 ou posterior, JDK 17 ou posterior e SDK API 36.
+2. Abrir **somente** a pasta `android/` como projeto (File > Open).
+3. Usar Gradle **8.14.1** e sincronizar. O projeto acompanha `gradle-wrapper.properties`,
+   mas **não acompanha o binário `gradle-wrapper.jar`**. Instale Gradle 8.14.1 ou gere um
+   wrapper genuíno (`gradle wrapper --gradle-version 8.14.1`) antes de `./gradlew`.
+   Em Android Studio, configure o Gradle local instalado para a primeira sincronização.
+4. Instalar/atualizar `com.meta.wearable:mwdat-core/camera/display:1.1.1` via Maven Central.
+5. Opcional: configurar o `local.properties` conforme `local.properties.example`.
+   **Nunca** colocar a chave da OpenAI aqui, nem no código Android.
+6. Execute `gradle assembleDebug` na pasta `android/`.
+7. O APK de depuração ficará em `android/app/build/outputs/apk/debug/app-debug.apk`,
+   **somente depois de uma compilação bem-sucedida**.
+8. Alternativa: a pasta `android/.github/workflows/build-apk.yml` fornece um workflow de
+   compilação opcional, que só executará se você publicar o projeto em um repositório seu;
+   **não foi executado neste trabalho**.
+
+### Primeiro teste sem os óculos
+
+O botão **Selecionar foto de questão histórica** usa uma imagem escolhida explicitamente pelo
+usuário e chama o mesmo servidor CMS-01. O app exige token e endpoint HTTPS.
+
+Para testar o Core **somente no próprio computador**, sem Android nem rede externa:
+
+```sh
+cd backend
+export CMS_LAB_TOKEN="$(python3 -c 'import secrets;print(secrets.token_urlsafe(32))')"
+python3 secure_lab_server.py
+```
+
+`http://127.0.0.1:8765/health` funciona apenas localmente. O app Android **não aceita HTTP**;
+para testar pelo celular, publique o backend em um endpoint HTTPS próprio com certificado
+válido e autenticação, ou use proxy HTTPS que preserve o token. Não exponha 8765 sem TLS.
+
+Por padrão o Core usa `EchoVision`, que **não interpreta imagens**. Para habilitar IA real no
+servidor, configure `CMS_PROVIDER=openai`, `OPENAI_API_KEY` e `OPENAI_MODEL` no computador/servidor,
+nunca no APK. Chamadas externas podem gerar custos, apenas após autorização explícita do usuário.
+
+### Teste futuro dos óculos
+
+1. Instalar o app Meta AI e verificar acesso regular à conta/developer mode.
+2. Habilitar o modo de desenvolvedor **conforme os procedimentos oficiais**.
+3. Registrar o app, verificar autorização da câmera, iniciar sessão com dispositivo que tenha visor.
+4. Executar uma foto de exercício de treinamento em ambiente autorizado.
+5. Verificar se a sequência `display -> camera -> CMS01 Core -> display` funciona e se os botões
+   são recebidos; registrar tipos de falhas e latências.
+6. Se o acesso não for liberado no Brasil, registrar a restrição oficial e não contorná-la.
+
+## Limites
+
+- Nenhuma captura oculta, desativação de indicador, ação furtiva ou execução em provas oficiais.
+- Uma sessão física e as permissões DAT só podem ser validadas com os óculos.
+- SDK DAT, fotos HEIC, estado do stream e ciclo do display exigem compilação/instrumentação com
+  hardware; seu código nesta entrega é uma primeira implementação fundamentada nos exemplos
+  oficiais, **não um binário compilado e validado**.
+- O MockDeviceKit oficial não reproduz as capacidades de um Meta Display real.
+- A qualidade de fotografia/visão, autonomia, estabilidade e uso com Neural Band precisam
+  de medições reais. A navegação no visor usa `button(... onClick=...)` da API oficial; não
+  presume acesso a sinais EMG brutos.
+
+## Referências
+
+- Meta DAT Android: https://github.com/meta/meta-wearables-dat-android
+- CameraAccess sample: https://github.com/meta/meta-wearables-dat-android/tree/main/samples/CameraAccess
+- DisplayAccess sample: https://github.com/meta/meta-wearables-dat-android/tree/main/samples/DisplayAccess
+- Meta instructions: https://github.com/meta/meta-wearables-dat-android/blob/main/AGENTS.md
+- Developer docs: https://developers.meta.com/wearables/device-access-toolkit/
+
+O Core Python incluído é o do projeto CMS-01 existente, reutilizado, não reimplementado.
+
+## Continuação GitHub
+
+Veja [INSTRUCOES_GITHUB.md](INSTRUCOES_GITHUB.md). O workflow do repositório completo fica em `.github/workflows/build-apk.yml` e executa primeiro os testes do Core Python, depois o build Android no GitHub Actions. Os arquivos `android/.github` de origem foram realocados à raiz.

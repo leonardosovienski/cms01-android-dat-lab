@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>CMS-01 | Meta Display MOCK</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;padding:20px;background:#0d1518;color:#d8e5ec}
+main{max-width:780px;margin:0 auto}
+h1{font-size:1.25rem}
+.note{font-size:.85rem;color:#aabfc8;line-height:1.5}
+.display{width:100%;max-width:600px;aspect-ratio:1/1;background:#020e13;border:3px solid #a8dcec;border-radius:30px;display:flex;align-items:center;justify-content:center;text-align:left;padding:30px;overflow:auto;overflow-wrap:anywhere;margin:14px 0;box-shadow:0 0 24px #16343f}
+.display-content{width:100%}.label{color:#6dedcc;font-size:1rem;font-weight:700}
+.title{font-size:1.5rem;margin:.5em 0}.answer{font-size:1.18rem;line-height:1.45}.detail{font-size:.9rem;color:#b3ced3}.trace{font-size:.75rem;color:#8ca6b2}
+.controls{display:flex;gap:10px;flex-wrap:wrap}button,input{border-radius:8px;padding:10px;font:inherit}
+button{color:#09222c;background:#8cdddb;border:0;cursor:pointer}button:disabled{opacity:.45;cursor:default}
+input[type=file]{color:#e5f6ff;max-width:100%}
+.warn{border-left:4px solid #e1b976;padding-left:12px}
+</style>
+</head>
+<body><main>
+<h1>CMS-01 | Meta Ray-Ban Display <strong>SIMULADO</strong></h1>
+<p class="note warn">Esta interface NAO acessa a camera dos oculos, o DAT, o visor real ou a Neural Band. Upload local e botoes/teclado simulam os eventos de controle sem voz.</p>
+<section class="display" aria-live="polite" aria-atomic="true"><div class="display-content">
+<div class="label" id="state">READY</div>
+<h2 class="title" id="title">Nova captura</h2>
+<div class="answer" id="answer">Selecione uma foto para simular o fluxo.</div>
+<p class="detail" id="explanation"></p><small class="trace" id="trace"></small>
+</div></section>
+<input id="image" type="file" accept="image/png,image/jpeg,image/webp" aria-label="Imagem de um simulado" />
+<div class="controls"><button id="capture">Capturar / analisar (Enter)</button><button id="next">Nova captura (N)</button></div>
+<p class="note">EchoVision por padrao: apenas confirma recebimento. IA externa somente se ativada explicitamente no servidor com API oficial e chave no ambiente.</p>
+</main><script>
+'use strict';
+const el=id=>document.getElementById(id);
+const session='meta_mock_'+(self.crypto?.randomUUID?.() || Math.random().toString(36).slice(2)).replaceAll('-','');
+let busy=false, requestNumber=0;
+function draw(state,title,answer='',explanation='',trace=''){
+  el('state').textContent=state;el('title').textContent=title;
+  el('answer').textContent=answer;el('explanation').textContent=explanation;
+  el('trace').textContent=trace;
+}
+async function capture(){
+  if(busy)return;
+  const file=el('image').files[0];
+  if(!file){draw('RECAPTURE','Foto ausente','Escolha uma imagem para iniciar.');return;}
+  busy=true;const op=++requestNumber;el('capture').disabled=true;
+  draw('PROCESSING','Processando','Analise em andamento...');
+  try{
+    const resp=await fetch('/api/analyze',{method:'POST',body:file,
+      headers:{'Content-Type':file.type,'X-CMS-Session':session,'X-CMS-Source':'simulator'}});
+    const obj=await resp.json();
+    if(op!==requestNumber)return; // no stale reply after new capture
+    if(!resp.ok)throw Error(obj.error||'Erro de transporte');
+    draw(obj.state,obj.status,obj.answer||obj.warning||'Sem resposta',obj.explanation||'',
+      'operation='+obj.operation_id+' | hash='+obj.image_sha256.slice(0,12));
+  }catch(err){if(op===requestNumber)draw('ERROR','Falha',String(err.message||err));}
+  finally{busy=false;el('capture').disabled=false;}
+}
+function next(){requestNumber++;el('image').value='';draw('READY','Nova captura','Selecione outra foto.');}
+el('capture').addEventListener('click',capture);
+el('next').addEventListener('click',next);
+document.addEventListener('keydown',evt=>{
+  if(evt.repeat||evt.altKey||evt.metaKey||evt.ctrlKey)return;
+  if(evt.target instanceof HTMLInputElement && evt.target.type==='file')return;
+  if(evt.key.toLowerCase()==='n'){evt.preventDefault();next();}
+  else if(evt.key==='Enter'&&evt.target.tagName!=='BUTTON'){evt.preventDefault();capture();}
+});
+</script></body></html>

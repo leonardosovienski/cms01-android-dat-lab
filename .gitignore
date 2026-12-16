@@ -1,0 +1,17 @@
+**/.gradle/
+**/.idea/
+**/build/
+**/__pycache__/
+**/*.pyc
+**/local.properties
+**/.env
+**/.env.*
+**/secrets.properties
+**/*.apk
+**/*.jks
+**/*.keystore
+**/*.p12
+**/*.pem
+**/*.key
+**/gradle-wrapper.jar
+*.log
