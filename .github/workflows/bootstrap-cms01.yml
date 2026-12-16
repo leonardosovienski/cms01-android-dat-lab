@@ -13,9 +13,11 @@ jobs:
       - uses: actions/checkout@v4
       - name: Extrair pacote verificado
         run: |
-          unzip -q cms01-source.zip -d .cms01-import
-          cp -a .cms01-import/CMS01-GITHUB-READY-2026-12-16/. .
-          rm -rf .cms01-import
+          if [ ! -f android/app/build.gradle.kts ]; then
+            unzip -q cms01-source.zip -d .cms01-import
+            cp -a .cms01-import/CMS01-GITHUB-READY-2026-12-16/. .
+            rm -rf .cms01-import
+          fi
           test -f android/app/build.gradle.kts
           test -f backend/cms01/core.py
       - name: Testar CMS-01 Core Python
