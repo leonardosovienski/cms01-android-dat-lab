@@ -49,6 +49,12 @@ class DatMockHarness(
         event("MOCK: imagem de treino definida (sem guardar imagem no log)")
     }
 
+    fun setCameraVideo(uri: Uri) {
+        val device = glasses ?: error("MOCK_NOT_ACTIVE")
+        device.services.camera.setCameraFeed(uri)
+        event("MOCK: video HEVC de treino definido")
+    }
+
     fun enablePhoneCameraFeed() {
         val device = glasses ?: error("MOCK_NOT_ACTIVE")
         device.services.camera.setCameraFeed(CameraFacing.BACK)
