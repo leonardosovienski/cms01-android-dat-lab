@@ -2,7 +2,7 @@ name: CMS-01 | Importar codigo e testar APK
 on:
   push:
     branches: [main]
-    paths: ['cms01-source.zip']
+    paths: ['cms01-source.zip', 'import-trigger.txt', 'android/**', 'backend/**']
   workflow_dispatch:
 permissions:
   contents: write
@@ -32,9 +32,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Preparar Android SDK
-        if: success()
-        uses: android-actions/setup-android@v3
+      - name: Conferir Android SDK do runner
+        run: |
+          echo "ANDROID_HOME=${ANDROID_HOME:-missing}"
+          command -v sdkmanager
+          sdkmanager --version
       - name: Instalar Android API 36
         if: success()
         run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
@@ -65,7 +67,7 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
+          git add -A -- . ':!.github/workflows/build-apk.yml'
           if git diff --cached --quiet; then
             echo "Sem alteracoes."
           else
