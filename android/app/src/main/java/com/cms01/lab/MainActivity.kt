@@ -20,6 +20,7 @@ import androidx.lifecycle.lifecycleScope
 import com.meta.wearable.dat.core.Wearables
 import com.meta.wearable.dat.core.types.Permission
 import com.meta.wearable.dat.core.types.PermissionStatus
+import com.meta.wearable.dat.core.types.RegistrationState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -29,6 +30,7 @@ import java.io.ByteArrayOutputStream
 class MainActivity : ComponentActivity() {
     private var labAuthorized by mutableStateOf(false)
     private var datInitialized by mutableStateOf(false)
+    private var registrationStatus by mutableStateOf("Ainda nao consultado")
     private var status by mutableStateOf("Inicie o laboratório e confira os requisitos.")
     private var eventLog by mutableStateOf("")
     private var backendUrl by mutableStateOf("https://")
@@ -112,8 +114,26 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun initializeDat() {
+        if (datInitialized) {
+            record("DAT: ja inicializado; registro = ${Wearables.registrationState.value}")
+            return
+        }
         Wearables.initialize(this)
-            .onSuccess { datInitialized = true; record("DAT inicializado (não equivale a hardware conectado)") }
+            .onSuccess {
+                datInitialized = true
+                record("DAT inicializado (não equivale a hardware conectado)")
+                lifecycleScope.launch {
+                    Wearables.registrationState.collect { state ->
+                        registrationStatus = state.toString()
+                        record("DAT registro: $state")
+                    }
+                }
+                lifecycleScope.launch {
+                    Wearables.registrationErrorStream.collect { error ->
+                        record("DAT erro no registro: ${error.description}")
+                    }
+                }
+            }
             .onFailure { error, _ -> record("Erro DAT initialize: ${error.description}") }
     }
 
@@ -199,7 +219,8 @@ class MainActivity : ComponentActivity() {
                 Text("3. Meta DAT (requer Meta AI e dispositivo)", style = MaterialTheme.typography.titleMedium)
                 Button(onClick = ::requestAndroidPermissions) { Text("Conceder Bluetooth / iniciar DAT") }
                 Text("DAT inicializado: ${if (datInitialized) "sim" else "não"}")
-                Button(onClick = ::startRegistration, enabled = datInitialized && labAuthorized) {
+                Text("Estado do registro Meta AI: $registrationStatus")
+                Button(onClick = ::startRegistration, enabled = datInitialized && labAuthorized && registrationStatus != RegistrationState.REGISTERED.toString()) {
                     Text("Registrar app no Meta AI")
                 }
                 Button(onClick = ::requestCameraPermission, enabled = datInitialized && labAuthorized) {
